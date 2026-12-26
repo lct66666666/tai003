@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="任意网址加速器 v1.0.1：输入任意网址或域名，自动解析 DNS、测速优选 IP、写入 hosts 并支持一键还原。" />
+  <title>任意网址加速器 v1.0.1｜输入网址，自动优选更快 IP</title>
+  <style>
+    :root {
+      --bg: #050816;
+      --bg-2: #090f24;
+      --card: rgba(15, 23, 48, 0.72);
+      --card-strong: rgba(17, 27, 58, 0.92);
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #eef4ff;
+      --muted: #9fb0d0;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --violet: #a855f7;
+      --pink: #f472b6;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --red: #fb7185;
+      --shadow: 0 24px 80px rgba(2, 6, 23, 0.55);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.18), transparent 30%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.20), transparent 32%),
+        radial-gradient(circle at 50% 92%, rgba(59, 130, 246, 0.16), transparent 34%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 52%, #050816 100%);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    ::selection { background: rgba(34, 211, 238, 0.35); color: white; }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+
+    #network {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.58;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+      background-size: 54px 54px;
+      mask-image: radial-gradient(circle at center, black 0%, transparent 78%);
+    }
+
+    .aurora {
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.24;
+      z-index: 0;
+      pointer-events: none;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+    .aurora.one { left: -180px; top: 18%; background: var(--cyan); }
+    .aurora.two { right: -210px; top: 42%; background: var(--violet); animation-delay: -5s; }
+    .aurora.three { left: 38%; bottom: -260px; background: var(--blue); animation-delay: -9s; }
+
+    @keyframes drift {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(70px, -50px, 0) scale(1.12); }
+    }
+
+    .page { position: relative; z-index: 1; }
+    .wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+
+    /* ===== 导航 ===== */
+    .nav {
+      position: sticky;
+      top: 14px;
+      z-index: 20;
+      margin-top: 14px;
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(5, 8, 22, 0.66);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 14px 44px rgba(2, 6, 23, 0.35);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: 0.02em; }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--cyan), var(--blue) 48%, var(--violet));
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.42);
+      color: #04101f;
+      font-weight: 950;
+    }
+    .brand small { display: block; color: var(--muted); font-size: 11px; font-weight: 600; margin-top: 1px; }
+    .nav-links { display: flex; align-items: center; gap: 22px; color: var(--muted); font-size: 14px; }
+    .nav-links a:hover { color: white; }
+    .nav-pill {
+      padding: 9px 15px;
+      border-radius: 999px;
+      color: #04101f;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--cyan), #60a5fa);
+      box-shadow: 0 10px 30px rgba(34, 211, 238, 0.25);
+    }
+
+    /* ===== Hero ===== */
+    .hero { padding: 82px 0 54px; }
+    .hero-grid { display: grid; grid-template-columns: 1.04fr 0.96fr; gap: 58px; align-items: center; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 13px;
+      border: 1px solid rgba(34, 211, 238, 0.32);
+      border-radius: 999px;
+      color: #baf6ff;
+      background: rgba(8, 47, 73, 0.42);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 22px;
+    }
+    .dot-live {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(40px, 6vw, 72px);
+      line-height: 1.04;
+      letter-spacing: -0.055em;
+      font-weight: 950;
+    }
+    .gradient-text {
+      background: linear-gradient(92deg, #67e8f9 0%, #60a5fa 34%, #c084fc 68%, #f472b6 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shine 5s linear infinite;
+    }
+    @keyframes shine { to { background-position: 220% center; } }
+
+    .hero-desc {
+      margin: 24px 0 0;
+      max-width: 620px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.9;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 0 22px;
+      border-radius: 15px;
+      border: 1px solid var(--line);
+      color: white;
+      background: rgba(15, 23, 48, 0.7);
+      font-weight: 850;
+      cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .btn:hover { transform: translateY(-3px); border-color: rgba(34, 211, 238, 0.48); }
+    .btn-primary {
+      color: #03111f;
+      border: 0;
+      background: linear-gradient(135deg, #67e8f9, #60a5fa 52%, #a78bfa);
+      box-shadow: 0 18px 48px rgba(59, 130, 246, 0.34);
+    }
+    .btn-ghost { background: rgba(255,255,255,0.04); }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 38px;
+      max-width: 590px;
+    }
+    .stat {
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(15, 23, 48, 0.48);
+    }
+    .stat b { display: block; font-size: 25px; letter-spacing: -0.03em; }
+    .stat span { color: var(--muted); font-size: 12px; }
+
+    /* ===== 控制台模拟 ===== */
+    .console {
+      position: relative;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(17, 27, 58, 0.94), rgba(7, 12, 30, 0.94));
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.08);
+      overflow: hidden;
+      transform: perspective(1200px) rotateY(-7deg) rotateX(2deg);
+      transition: transform .35s ease;
+    }
+    .console:hover { transform: perspective(1200px) rotateY(0) rotateX(0); }
+    .console::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(34,211,238,.7), transparent 30%, transparent 70%, rgba(168,85,247,.7));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    .console-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+    }
+    .traffic { width: 11px; height: 11px; border-radius: 50%; }
+    .traffic.r { background: #fb7185; } .traffic.y { background: #fbbf24; } .traffic.g { background: #34d399; }
+    .console-url {
+      flex: 1;
+      margin-left: 10px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      background: rgba(2, 6, 23, 0.62);
+      border: 1px solid rgba(148,163,184,.14);
+      color: #b9c8e6;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 12px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .console-body { padding: 20px; }
+    .console-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .console-title strong { font-size: 15px; }
+    .tag {
+      font-size: 11px;
+      color: #a5f3fc;
+      border: 1px solid rgba(34,211,238,.28);
+      background: rgba(8,145,178,.14);
+      padding: 5px 9px;
+      border-radius: 999px;
+    }
+    .speed-line {
+      display: flex; align-items: end; justify-content: space-between;
+      padding: 18px;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at 85% 20%, rgba(34,211,238,.20), transparent 38%),
+        rgba(2,6,23,.42);
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
+    .speed-number { font-size: 44px; line-height: 1; font-weight: 950; letter-spacing: -.05em; }
+    .speed-number small { font-size: 15px; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+    .speed-label { color: var(--muted); font-size: 12px; margin-top: 8px; }
+    .gauge { width: 92px; height: 92px; transform: rotate(-90deg); }
+    .gauge circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+    .gauge .bg { stroke: rgba(148,163,184,.16); }
+    .gauge .fg { stroke: url(#gaugeGrad); stroke-dasharray: 252; stroke-dashoffset: 72; filter: drop-shadow(0 0 8px rgba(34,211,238,.6)); animation: gauge 2.2s ease-in-out infinite alternate; }
+    @keyframes gauge { to { stroke-dashoffset: 28; } }
+
+    .ip-row {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr .7fr;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 13px;
+      border: 1px solid rgba(148,163,184,.13);
+      border-radius: 14px;
+      background: rgba(255,255,255,.035);
+      margin-top: 9px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      animation: rowIn .5s ease both;
+    }
+    .ip-row.best { border-color: rgba(52,211,153,.38); background: rgba(6,78,59,.22); }
+    .ip-row .ms { color: var(--green); text-align: right; }
+    .ip-row .state { color: var(--muted); text-align: right; font-family: inherit; font-size: 12px; }
+    @keyframes rowIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    /* ===== 跑马灯 ===== */
+    .marquee {
+      margin: 22px 0 0;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+      mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+    }
+    .marquee-track { display: flex; gap: 46px; width: max-content; animation: scroll 26s linear infinite; color: var(--muted); font-weight: 750; }
+    .marquee-track span { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .marquee-track i { width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, var(--cyan), var(--violet)); box-shadow: 0 0 14px var(--cyan); }
+    @keyframes scroll { to { transform: translateX(-50%); } }
+
+    /* ===== 通用区块 ===== */
+    section { padding: 88px 0; }
+    .section-head { max-width: 760px; margin-bottom: 42px; }
+    .kicker {
+      color: var(--cyan);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.12;
+      letter-spacing: -0.04em;
+      font-weight: 950;
+    }
+    .section-desc { color: var(--muted); line-height: 1.9; margin: 16px 0 0; font-size: 16px; }
+
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .feature {
+      position: relative;
+      padding: 25px;
+      min-height: 220px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.022));
+      box-shadow: 0 18px 50px rgba(2,6,23,.24);
+      overflow: hidden;
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .feature::after {
+      content: "";
+      position: absolute;
+      width: 220px; height: 220px;
+      right: -130px; top: -130px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(34,211,238,.24), transparent 70%);
+      opacity: 0;
+      transition: opacity .25s ease;
+    }
+    .feature:hover { transform: translateY(-8px); border-color: rgba(34,211,238,.38); box-shadow: 0 28px 70px rgba(2,6,23,.42); }
+    .feature:hover::after { opacity: 1; }
+    .icon {
+      width: 50px; height: 50px;
+      display: grid; place-items: center;
+      border-radius: 16px;
+      margin-bottom: 18px;
+      background: linear-gradient(135deg, rgba(34,211,238,.22), rgba(168,85,247,.22));
+      border: 1px solid rgba(255,255,255,.12);
+      color: #a5f3fc;
+    }
+    .icon svg { width: 25px; height: 25px; }
+    .feature h3 { margin: 0 0 10px; font-size: 19px; letter-spacing: -.02em; }
+    .feature p { margin: 0; color: var(--muted); line-height: 1.8; font-size: 14px; }
+
+    /* ===== 步骤 ===== */
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: step; }
+    .step {
+      position: relative;
+      padding: 24px 20px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      min-height: 210px;
+    }
+    .step::before {
+      counter-increment: step;
+      content: "0" counter(step);
+      display: block;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 950;
+      letter-spacing: -.06em;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(103,232,249,.58);
+      margin-bottom: 18px;
+    }
+    .step h3 { margin: 0 0 9px; font-size: 17px; }
+    .step p { margin: 0; color: var(--muted); line-height: 1.75; font-size: 13.5px; }
+    .step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -15px; top: 42px;
+      z-index: 2;
+      color: var(--cyan);
+      font-size: 22px;
+      text-shadow: 0 0 16px var(--cyan);
+    }
+
+    /* ===== 交互演示 ===== */
+    .demo-shell {
+      display: grid;
+      grid-template-columns: .92fr 1.08fr;
+      gap: 20px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      background: linear-gradient(135deg, rgba(15,23,48,.82), rgba(30,27,75,.58));
+      box-shadow: var(--shadow);
+    }
+    .demo-form { padding: 18px; }
+    .demo-form label { display: block; font-weight: 850; margin-bottom: 10px; }
+    .demo-input-row { display: flex; gap: 10px; }
+    .demo-input {
+      flex: 1;
+      min-width: 0;
+      height: 50px;
+      padding: 0 15px;
+      color: white;
+      border-radius: 15px;
+      border: 1px solid rgba(148,163,184,.24);
+      outline: none;
+      background: rgba(2,6,23,.52);
+    }
+    .demo-input:focus { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(34,211,238,.12); }
+    .demo-note { color: var(--muted); font-size: 12.5px; line-height: 1.7; margin: 13px 0 0; }
+    .demo-log {
+      min-height: 330px;
+      max-height: 420px;
+      overflow: auto;
+      padding: 18px;
+      border-radius: 22px;
+      background: #060b1b;
+      border: 1px solid rgba(148,163,184,.15);
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 13px;
+      line-height: 1.85;
+    }
+    .log-line { color: #b8c7e6; opacity: 0; transform: translateX(-6px); animation: logIn .28s ease forwards; }
+    .log-line.ok { color: var(--green); }
+    .log-line.warn { color: var(--yellow); }
+    .log-line.info { color: #7dd3fc; }
+    @keyframes logIn { to { opacity: 1; transform: none; } }
+    .demo-results { margin-top: 12px; display: grid; gap: 8px; }
+
+    /* ===== 边界 ===== */
+    .boundary {
+      border: 1px solid rgba(251,191,36,.28);
+      background:
+        radial-gradient(circle at 90% 0%, rgba(251,191,36,.13), transparent 34%),
+        rgba(41, 30, 10, .42);
+      border-radius: 30px;
+      padding: 34px;
+    }
+    .boundary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+    .boundary-card { padding: 20px; border-radius: 20px; background: rgba(2,6,23,.36); border: 1px solid rgba(251,191,36,.16); }
+    .boundary-card h3 { margin: 0 0 9px; color: #fde68a; font-size: 16px; }
+    .boundary-card p { margin: 0; color: #d8c9a3; line-height: 1.75; font-size: 14px; }
+
+    /* ===== FAQ ===== */
+    .faq { display: grid; gap: 12px; max-width: 900px; margin: 0 auto; }
+    details {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(15,23,48,.58);
+      padding: 0 20px;
+      overflow: hidden;
+    }
+    summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 20px 0;
+      font-weight: 850;
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: center;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--cyan); font-size: 24px; font-weight: 400; transition: transform .2s ease; }
+    details[open] summary::after { transform: rotate(45deg); }
+    details p { margin: 0 0 20px; color: var(--muted); line-height: 1.9; }
+
+    /* ===== CTA ===== */
+    .cta {
+      position: relative;
+      text-align: center;
+      padding: 70px 30px;
+      border-radius: 34px;
+      border: 1px solid rgba(103,232,249,.26);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(34,211,238,.20), transparent 30%),
+        radial-gradient(circle at 80% 30%, rgba(168,85,247,.22), transparent 32%),
+        linear-gradient(135deg, rgba(15,23,48,.9), rgba(30,27,75,.78));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .cta h2 { margin-bottom: 14px; }
+    .cta p { color: var(--muted); line-height: 1.9; margin: 0 auto 28px; max-width: 680px; }
+    .cta-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 13px; }
+
+    /* ===== 下载页 ===== */
+    .download-shell {
+      display: grid;
+      grid-template-columns: 1.08fr .92fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .download-main, .download-side {
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.025));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .download-main {
+      position: relative;
+      padding: 36px;
+      background:
+        radial-gradient(circle at 92% 0%, rgba(34,211,238,.20), transparent 34%),
+        radial-gradient(circle at 0% 100%, rgba(168,85,247,.18), transparent 36%),
+        linear-gradient(135deg, rgba(15,23,48,.92), rgba(30,27,75,.76));
+    }
+    .download-main::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(120deg, transparent 0%, rgba(255,255,255,.08) 45%, transparent 62%);
+      transform: translateX(-120%);
+      animation: downloadShine 4.8s ease-in-out infinite;
+    }
+    @keyframes downloadShine {
+      0%, 55% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
+    }
+    .download-main h2 { margin-bottom: 14px; }
+    .download-main p { color: var(--muted); line-height: 1.9; margin: 0; }
+    .file-meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,.20);
+      background: rgba(2,6,23,.38);
+      color: #c8d6f2;
+      font-size: 13px;
+      font-weight: 750;
+    }
+    .meta-chip b { color: #a5f3fc; font-weight: 900; }
+    .download-actions { display: flex; flex-wrap: wrap; gap: 12px; position: relative; z-index: 1; }
+    .download-btn {
+      min-height: 56px;
+      padding: 0 26px;
+      font-size: 16px;
+      border-radius: 18px;
+      box-shadow: 0 20px 54px rgba(34,211,238,.28);
+    }
+    .download-btn::after { content: "↗"; font-size: 20px; }
+    .copy-link-btn { min-height: 56px; border-radius: 18px; }
+    .download-warning {
+      margin-top: 22px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(251,191,36,.25);
+      background: rgba(120, 82, 12, .18);
+      color: #fde68a;
+      font-size: 13px;
+      line-height: 1.75;
+      position: relative;
+      z-index: 1;
+    }
+
+    .download-side { padding: 28px; background: rgba(8, 14, 34, .78); }
+    .password-card {
+      padding: 20px;
+      border-radius: 22px;
+      border: 1px solid rgba(34,211,238,.26);
+      background:
+        radial-gradient(circle at 100% 0%, rgba(34,211,238,.14), transparent 40%),
+        rgba(2,6,23,.46);
+      margin-bottom: 20px;
+    }
+    .password-card label { display: block; color: var(--muted); font-size: 13px; font-weight: 800; margin-bottom: 10px; }
+    .password-row { display: flex; gap: 10px; align-items: center; }
+    .password-code {
+      flex: 1;
+      min-width: 0;
+      padding: 13px 15px;
+      border-radius: 15px;
+      border: 1px solid rgba(148,163,184,.20);
+      background: #060b1b;
+      color: #a5f3fc;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 25px;
+      font-weight: 950;
+      letter-spacing: .18em;
+      text-align: center;
+      user-select: all;
+    }
+    .copy-btn {
+      flex: 0 0 auto;
+      min-height: 50px;
+      padding: 0 16px;
+      border-radius: 15px;
+      border: 1px solid rgba(34,211,238,.34);
+      color: #a5f3fc;
+      background: rgba(8,145,178,.16);
+      font-weight: 850;
+      cursor: pointer;
+      transition: transform .2s ease, background .2s ease;
+    }
+    .copy-btn:hover { transform: translateY(-2px); background: rgba(8,145,178,.28); }
+    .download-steps { display: grid; gap: 12px; }
+    .download-step { display: flex; gap: 13px; align-items: flex-start; }
+    .step-num {
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      color: #04101f;
+      font-weight: 950;
+      background: linear-gradient(135deg, #67e8f9, #a78bfa);
+      box-shadow: 0 8px 22px rgba(34,211,238,.22);
+    }
+    .download-step p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+    .download-step b { color: var(--text); }
+    .download-tip { margin-top: 18px; color: #7f90b5; font-size: 12.5px; line-height: 1.7; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 99;
+      transform: translate(-50%, 20px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 12px 18px;
+      border-radius: 999px;
+      color: #04101f;
+      font-weight: 900;
+      background: linear-gradient(135deg, #67e8f9, #86efac);
+      box-shadow: 0 18px 50px rgba(0,0,0,.38);
+      transition: opacity .25s ease, transform .25s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    footer { padding: 34px 0 46px; color: #6f80a4; font-size: 13px; text-align: center; line-height: 1.8; }
+
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    @media (max-width: 980px) {
+      .hero-grid, .demo-shell, .download-shell { grid-template-columns: 1fr; }
+      .console { transform: none; }
+      .features, .boundary-grid { grid-template-columns: repeat(2, 1fr); }
+      .steps { grid-template-columns: repeat(2, 1fr); }
+      .step:not(:last-child)::after { display: none; }
+      .nav-links a:not(.nav-pill) { display: none; }
+    }
+    @media (max-width: 640px) {
+      .wrap { width: min(100% - 24px, 1180px); }
+      .hero { padding-top: 54px; }
+      .hero-stats { grid-template-columns: 1fr; }
+      .features, .steps, .boundary-grid { grid-template-columns: 1fr; }
+      .demo-input-row { flex-direction: column; }
+      .demo-input-row .btn { width: 100%; }
+      .download-main, .download-side { padding: 22px; border-radius: 24px; }
+      .password-row { flex-direction: column; align-items: stretch; }
+      .copy-btn { width: 100%; }
+      .download-actions .btn { width: 100%; }
+      section { padding: 62px 0; }
+      .boundary, .demo-shell { padding: 16px; border-radius: 24px; }
+      .nav-inner { border-radius: 22px; }
+      .nav-pill { padding: 8px 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+      #network { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="network" aria-hidden="true"></canvas>
+  <div class="grid-overlay" aria-hidden="true"></div>
+  <div class="aurora one" aria-hidden="true"></div>
+  <div class="aurora two" aria-hidden="true"></div>
+  <div class="aurora three" aria-hidden="true"></div>
+
+  <div class="page">
+    <!-- ===== 导航 ===== -->
+    <nav class="nav wrap">
+      <div class="nav-inner">
+        <div class="brand">
+          <div class="brand-mark">A</div>
+          <div>
+            AnyURL Accelerator
+            <small>任意网址加速器 · v1.0.1</small>
+          </div>
+        </div>
+        <div class="nav-links">
+          <a href="#features">核心能力</a>
+          <a href="#how">工作原理</a>
+          <a href="#demo">交互演示</a>
+          <a href="#faq">常见问题</a>
+          <a class="nav-pill" href="#download">立即下载</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ===== Hero ===== -->
+    <header class="hero wrap">
+      <div class="hero-grid">
+        <div>
+          <div class="badge"><span class="dot-live"></span> 新版已支持任意网址 / 域名批量处理</div>
+          <h1>输入一个网址，<br /><span class="gradient-text">自动寻找更快的 IP。</span></h1>
+          <p class="hero-desc">
+            不再局限于 GitHub。把网站、接口、CDN 域名或多个网址粘贴进来，
+            工具会通过公共 DNS、DoH 与 TCP/TLS 握手测速，选出当前可连接的快速 IP，
+            备份后写入本机 hosts，并支持一键还原。
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#download">下载 Windows 版 <span>→</span></a>
+            <a class="btn btn-ghost" href="#demo">先看交互演示</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><b data-count="4">0</b><span>公共 DNS 并发查询</span></div>
+            <div class="stat"><b data-count="2">0</b><span>DoH 加密 DNS 兜底</span></div>
+            <div class="stat"><b data-count="100">0</b><span>本机完成，不经过第三方代理</span></div>
+          </div>
+        </div>
+
+        <div class="console" aria-label="加速器运行界面示意">
+          <div class="console-bar">
+            <span class="traffic r"></span><span class="traffic y"></span><span class="traffic g"></span>
+            <div class="console-url">https://example.com</div>
+          </div>
+          <div class="console-body">
+            <div class="console-title">
+              <strong>优选结果</strong>
+              <span class="tag">TCP + TLS 实测</span>
+            </div>
+            <div class="speed-line">
+              <div>
+                <div class="speed-number"><span id="heroMs">18</span><small>ms</small></div>
+                <div class="speed-label">当前最佳握手延迟 · 示例数据</div>
+              </div>
+              <svg class="gauge" viewBox="0 0 100 100" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#22d3ee"/>
+                    <stop offset="55%" stop-color="#60a5fa"/>
+                    <stop offset="100%" stop-color="#a855f7"/>
+                  </linearGradient>
+                </defs>
+                <circle class="bg" cx="50" cy="50" r="40"></circle>
+                <circle class="fg" cx="50" cy="50" r="40"></circle>
+              </svg>
+            </div>
+            <div class="ip-row best">
+              <span>203.0.113.10</span><span class="ms">18 ms</span><span class="state">最佳 · HTTPS</span>
+            </div>
+            <div class="ip-row">
+              <span>198.51.100.24</span><span class="ms">42 ms</span><span class="state">备用 · HTTPS</span>
+            </div>
+            <div class="ip-row">
+              <span>203.0.113.88</span><span class="ms">超时</span><span class="state">已淘汰</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track" id="marqueeTrack">
+          <span><i></i>任意域名</span><span><i></i>多网址批量</span><span><i></i>DNS / DoH</span>
+          <span><i></i>TCP 握手</span><span><i></i>TLS 测速</span><span><i></i>hosts 备份</span>
+          <span><i></i>一键还原</span><span><i></i>本地日志</span><span><i></i>单文件 EXE</span>
+          <span><i></i>任意域名</span><span><i></i>多网址批量</span><span><i></i>DNS / DoH</span>
+          <span><i></i>TCP 握手</span><span><i></i>TLS 测速</span><span><i></i>hosts 备份</span>
+          <span><i></i>一键还原</span><span><i></i>本地日志</span><span><i></i>单文件 EXE</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== 核心能力 ===== -->
+    <section id="features" class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">Core Features</div>
+        <h2>不是简单改一行 hosts，<br />而是一套“解析—测速—备份—还原”流程。</h2>
+        <p class="section-desc">
+          界面保持简单：粘贴网址，点击开始。复杂的 DNS 查询、并发探测、权限判断和 hosts 备份都在后台完成。
+        </p>
+      </div>
+
+      <div class="features">
+        <article class="feature reveal">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
+          </div>
+          <h3>任意网址输入</h3>
+          <p>支持完整 URL、裸域名、多个网址批量粘贴；自动识别 www 与根域名，也可补充页面引用域名。</p>
+        </article>
+
+        <article class="feature reveal">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
+          </div>
+          <h3>多 DNS 并发解析</h3>
+          <p>同时查询多个公共 DNS，并提供 DoH 加密 DNS 兜底；系统 DNS 也会作为最后备用来源。</p>
+        </article>
+
+        <article class="feature reveal">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m0 14h16"/><path d="M8 16l4-5 3 3 5-7"/></svg>
+          </div>
+          <h3>真实连接测速</h3>
+          <p>不只看 DNS 返回值，还会对候选 IP 做 TCP 连接与 TLS 握手，超时、拒绝、证书异常的 IP 会被淘汰。</p>
+        </article>
+
+        <article class="feature reveal">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+          </div>
+          <h3>自动备份 hosts</h3>
+          <p>每次写入前备份原 hosts，保留最近 20 份；只操作本工具的标记块，不随意删除用户原有记录。</p>
+        </article>
+
+        <article class="feature reveal">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h16"/><circle cx="18" cy="12" r="2"/></svg>
+          </div>
+          <h3>日志与结果表格</h3>
+          <p>每个域名的最佳 IP、备用 IP、延迟和失败原因都清晰列出，处理过程可追踪，方便排查。</p>
+        </article>
+
+        <article class="feature reveal">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6M7 17h8"/></svg>
+          </div>
+          <h3>Windows 单文件 EXE</h3>
+          <p>使用 Python 标准库和 Tkinter 构建，无需安装复杂依赖；源码和 Windows 打包脚本一并提供。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== 工作原理 ===== -->
+    <section id="how" class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">How It Works</div>
+        <h2>四步完成 IP 优选</h2>
+        <p class="section-desc">整个过程在本机运行。它不会把你的网址发送给第三方加速服务，也不会建立代理通道。</p>
+      </div>
+
+      <div class="steps">
+        <div class="step reveal">
+          <h3>输入网址</h3>
+          <p>粘贴一个或多个 URL / 域名，工具自动提取主机名，可选择加入 www 版本。</p>
+        </div>
+        <div class="step reveal">
+          <h3>解析候选 IP</h3>
+          <p>通过公共 DNS、DoH 和系统 DNS 收集 A 记录，形成候选 IP 池。</p>
+        </div>
+        <div class="step reveal">
+          <h3>握手测速</h3>
+          <p>并发尝试连接 443 / 80 端口并完成 TLS 握手，按延迟和可用性排序。</p>
+        </div>
+        <div class="step reveal">
+          <h3>写入并刷新</h3>
+          <p>备份 hosts，写入最快的 1～2 个 IP，刷新 DNS 缓存，最后实测访问。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 交互演示 ===== -->
+    <section id="demo" class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">Interactive Demo</div>
+        <h2>先看一遍完整流程</h2>
+        <p class="section-desc">下面是纯网页动画演示，不会修改你的系统，也不会发起真实 DNS 查询。真实测速由 Windows EXE 完成。</p>
+      </div>
+
+      <div class="demo-shell reveal">
+        <div class="demo-form">
+          <label for="demoUrl">输入一个网址</label>
+          <div class="demo-input-row">
+            <input id="demoUrl" class="demo-input" type="text" value="https://example.com" placeholder="例如：https://www.example.com" />
+            <button id="demoRun" class="btn btn-primary" type="button">模拟测速</button>
+          </div>
+          <p class="demo-note">
+            提示：网页演示中的 IP、延迟和日志均为随机示例，仅用于展示交互流程；
+            实际使用时会查询真实 DNS 并进行网络握手。
+          </p>
+          <div class="demo-results" id="demoResults"></div>
+        </div>
+
+        <div class="demo-log" id="demoLog" aria-live="polite">
+          <div class="log-line info">[ready] 等待输入网址…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 使用边界 ===== -->
+    <section class="wrap">
+      <div class="boundary reveal">
+        <div class="kicker" style="color: var(--yellow);">Important Boundary</div>
+        <h2>它能做什么，不能做什么？</h2>
+        <p class="section-desc" style="color:#e7d7ad;">
+          这是 hosts / DNS 优选工具，不是 VPN、代理或内网穿透。遇到线路封锁、代理要求或特殊 CDN 策略时，本机改 hosts 无法解决全部问题。
+        </p>
+        <div class="boundary-grid">
+          <div class="boundary-card">
+            <h3>适合解决</h3>
+            <p>DNS 解析慢、解析到异常 IP、部分 CDN 节点连接质量差、希望给特定域名固定可用 IP。</p>
+          </div>
+          <div class="boundary-card">
+            <h3>可能无效</h3>
+            <p>当前网络完全无法到达服务器、网站要求代理出口、证书/SNI 策略异常，或资源分散在大量其他域名。</p>
+          </div>
+          <div class="boundary-card">
+            <h3>如何恢复</h3>
+            <p>点击“删除加速条目”移除标记块；如果需要整体回滚，可在备份目录选择最近一次 hosts 备份恢复。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FAQ ===== -->
+    <section id="faq" class="wrap">
+      <div class="section-head reveal" style="text-align:center; margin-left:auto; margin-right:auto;">
+        <div class="kicker">FAQ</div>
+        <h2>常见问题</h2>
+      </div>
+
+      <div class="faq">
+        <details class="reveal" open>
+          <summary>这个加速器是 VPN 或代理吗？</summary>
+          <p>不是。它不会转发你的全部网络流量，也不会隐藏 IP。它主要通过 DNS 解析、IP 测速和 hosts 固定，让系统优先连接当前实测可用的地址。</p>
+        </details>
+        <details class="reveal">
+          <summary>为什么输入网址后，网页还是慢？</summary>
+          <p>一个网页通常由主文档、图片、脚本、字体、接口和 CDN 等多个域名组成。只加速主域名时，其他资源仍可能慢。可以把相关域名一起粘贴，或勾选“抓取网页并补充引用域名”。</p>
+        </details>
+        <details class="reveal">
+          <summary>写入 hosts 安全吗？</summary>
+          <p>工具会先备份原 hosts，并且只删除自己写入的 BEGIN / END 标记块，不会主动清理用户原有记录。所有备份保存在本机的 AnyUrlAccelerator 目录中。</p>
+        </details>
+        <details class="reveal">
+          <summary>如何彻底关闭加速？</summary>
+          <p>在 EXE 中点击“删除加速条目”，工具会移除自己写入的 hosts 内容并刷新 DNS。若需要恢复到写入前的完整 hosts，可使用“恢复最近备份”。</p>
+        </details>
+        <details class="reveal">
+          <summary>需要安装 Python 吗？</summary>
+          <p>使用交付的 Windows 一体版 EXE 不需要安装 Python。源码运行或自行打包时，需要 Python 3.10 或更高版本。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ===== 下载页 ===== -->
+    <section id="download" class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">Download Center</div>
+        <h2>下载 Windows 一体版</h2>
+        <p class="section-desc">无需安装 Python，下载后即可运行。建议先使用“仅测速”确认候选 IP 可用，再写入 hosts。</p>
+      </div>
+
+      <div class="download-shell reveal">
+        <div class="download-main">
+          <div class="badge"><span class="dot-live"></span> 最新版本 v1.0.1 · 修复启动报错</div>
+          <h2>任意网址加速器<br />Windows 单文件版</h2>
+          <p>
+            支持任意网址 / 域名批量解析、公共 DNS 与 DoH、TCP/TLS 握手测速、
+            hosts 自动备份、一键删除条目和恢复备份。
+          </p>
+
+          <div class="file-meta">
+            <span class="meta-chip">版本 <b>v1.0.1</b></span>
+            <span class="meta-chip">平台 <b>Windows 10 / 11</b></span>
+            <span class="meta-chip">大小 <b>约 12 MB</b></span>
+            <span class="meta-chip">类型 <b>单文件 EXE</b></span>
+          </div>
+
+          <div class="download-actions">
+            <a
+              class="btn btn-primary download-btn"
+              href="https://wwayi.lanzoum.com/b01i67a48b"
+              target="_blank"
+              rel="noopener noreferrer"
+            >前往蓝奏云下载</a>
+            <button class="btn copy-link-btn" type="button" data-copy="https://wwayi.lanzoum.com/b01i67a48b" data-toast="下载链接已复制">复制下载链接</button>
+          </div>
+
+          <div class="download-warning">
+            温馨提示：EXE 未购买数字签名，首次打开若出现 Windows SmartScreen，可点击“更多信息 → 仍要运行”。
+            写入 hosts 时需要管理员权限，请在 UAC 弹窗中选择“是”。
+          </div>
+        </div>
+
+        <aside class="download-side">
+          <div class="password-card">
+            <label for="passwordCode">蓝奏云提取密码</label>
+            <div class="password-row">
+              <div class="password-code" id="passwordCode">1z09</div>
+              <button class="copy-btn" type="button" data-copy="1z09" data-toast="提取密码已复制">复制密码</button>
+            </div>
+          </div>
+
+          <div class="download-steps">
+            <div class="download-step">
+              <span class="step-num">1</span>
+              <p><b>打开下载链接</b><br />点击左侧“前往蓝奏云下载”，会在新标签页打开网盘页面。</p>
+            </div>
+            <div class="download-step">
+              <span class="step-num">2</span>
+              <p><b>输入提取密码</b><br />密码为 <b>1z09</b>，可点击“复制密码”后粘贴。</p>
+            </div>
+            <div class="download-step">
+              <span class="step-num">3</span>
+              <p><b>下载并解压</b><br />如果下载的是压缩包，请先解压；不要直接在压缩包内运行。</p>
+            </div>
+            <div class="download-step">
+              <span class="step-num">4</span>
+              <p><b>运行 EXE</b><br />建议右键选择“以管理员身份运行”；也可以在写入 hosts 时按提示提权。</p>
+            </div>
+          </div>
+
+          <p class="download-tip">
+            下载页由蓝奏云提供。若链接失效、文件被拦截或解压后被杀毒软件误报，请先确认文件来源为本页面，再联系发布者更新。
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== CTA ===== -->
+    <section id="get" class="wrap">
+      <div class="cta reveal">
+        <div class="kicker">Ready To Try</div>
+        <h2>把“哪个网站”交给它，<br />把更快的连接留给你。</h2>
+        <p>打开下载页获取 Windows 一体版；建议先运行“仅测速”，确认候选 IP 可用后再写入 hosts。</p>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="#download">立即下载</a>
+          <a class="btn" href="#demo">再玩一次演示</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        任意网址加速器 v1.0.1 · 本机 DNS / hosts 优选工具<br />
+        本页面为产品介绍与交互演示，不代表所有网站均可加速。
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ===== 粒子网络背景 =====
+    (function () {
+      const canvas = document.getElementById('network');
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0, particles = [], mouse = { x: -9999, y: -9999 };
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth; h = window.innerHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const count = Math.min(96, Math.floor(w * h / 18000));
+        particles = Array.from({ length: count }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - .5) * .34,
+          vy: (Math.random() - .5) * .34,
+          r: Math.random() * 1.8 + .7
+        }));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (const p of particles) {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+
+          const dxm = p.x - mouse.x, dym = p.y - mouse.y;
+          const dm = Math.hypot(dxm, dym);
+          if (dm < 130) { p.x += dxm / dm * .55; p.y += dym / dm * .55; }
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(125, 211, 252, .72)';
+          ctx.fill();
+        }
+
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const a = particles[i], b = particles[j];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < 118) {
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = `rgba(96, 165, 250, ${(1 - d / 118) * .22})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+      window.addEventListener('pointerleave', () => { mouse.x = -9999; mouse.y = -9999; });
+      resize();
+      if (!reduceMotion) draw();
+    })();
+
+    // ===== 滚动显现与数字动画 =====
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .14 });
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    const countObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        const target = Number(el.dataset.count || 0);
+        const start = performance.now();
+        const duration = 1100;
+        function tick(now) {
+          const p = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = Math.round(target * eased);
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+        countObserver.unobserve(el);
+      });
+    }, { threshold: .6 });
+    document.querySelectorAll('[data-count]').forEach(el => countObserver.observe(el));
+
+    // Hero 延迟数字轻微跳动
+    const heroMs = document.getElementById('heroMs');
+    if (heroMs && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInterval(() => {
+        heroMs.textContent = String(12 + Math.floor(Math.random() * 26));
+      }, 1500);
+    }
+
+    // ===== 下载链接 / 密码复制 =====
+    (function () {
+      const toast = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            textarea.remove();
+          }
+          return true;
+        } catch (error) {
+          return false;
+        }
+      }
+
+      document.querySelectorAll('[data-copy]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const text = button.dataset.copy || '';
+          const ok = await copyText(text);
+          showToast(ok ? (button.dataset.toast || '已复制') : '复制失败，请手动选择文字复制');
+        });
+      });
+    })();
+
+    // ===== 纯前端流程演示 =====
+    (function () {
+      const input = document.getElementById('demoUrl');
+      const button = document.getElementById('demoRun');
+      const log = document.getElementById('demoLog');
+      const results = document.getElementById('demoResults');
+      let timerIds = [];
+
+      function clearTimers() {
+        timerIds.forEach(clearTimeout);
+        timerIds = [];
+      }
+
+      function later(fn, ms) {
+        const id = setTimeout(fn, ms);
+        timerIds.push(id);
+      }
+
+      function addLog(text, type = '') {
+        const line = document.createElement('div');
+        line.className = 'log-line ' + type;
+        const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        line.textContent = `[${time}] ${text}`;
+        log.appendChild(line);
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function normalizeDemoHost(raw) {
+        let value = (raw || '').trim() || 'example.com';
+        if (!/^https?:\/\//i.test(value)) value = 'https://' + value;
+        try { return new URL(value).hostname.replace(/^www\./, ''); }
+        catch { return 'example.com'; }
+      }
+
+      function fakeIp() {
+        const prefixes = ['203.0.113', '198.51.100', '192.0.2'];
+        return `${prefixes[Math.floor(Math.random() * prefixes.length)]}.${1 + Math.floor(Math.random() * 253)}`;
+      }
+
+      function runDemo() {
+        clearTimers();
+        log.innerHTML = '';
+        results.innerHTML = '';
+        button.disabled = true;
+        button.textContent = '演示中…';
+
+        const host = normalizeDemoHost(input.value);
+        const ips = [fakeIp(), fakeIp(), fakeIp(), fakeIp()];
+        const rows = ips.map((ip, index) => ({
+          ip,
+          ms: index === 0 ? 12 + Math.floor(Math.random() * 22) : 35 + Math.floor(Math.random() * 120),
+          ok: index !== 3 || Math.random() > .35,
+          scheme: index % 2 ? 'HTTPS' : 'HTTP'
+        })).sort((a, b) => a.ms - b.ms);
+
+        addLog(`开始处理：${host}`, 'info');
+        later(() => addLog('查询公共 DNS 与 DoH…', 'info'), 450);
+        later(() => addLog(`解析到 ${ips.length} 个候选 IPv4 地址`, 'ok'), 1050);
+        later(() => addLog('并发进行 TCP 连接与 TLS 握手…'), 1650);
+
+        rows.forEach((row, index) => {
+          later(() => {
+            if (row.ok) {
+              addLog(`${row.ip} 握手成功，${row.ms} ms`, index === 0 ? 'ok' : '');
+            } else {
+              addLog(`${row.ip} 连接超时，已淘汰`, 'warn');
+            }
+          }, 2200 + index * 430);
+        });
+
+        later(() => {
+          const best = rows.find(r => r.ok);
+          if (best) {
+            addLog(`选择最佳 IP：${best.ip}（${best.ms} ms）`, 'ok');
+            addLog('备份 hosts → 写入标记块 → 刷新 DNS 缓存', 'info');
+            addLog('演示完成：真实程序还会执行写入后实测。', 'ok');
+
+            const card = document.createElement('div');
+            card.className = 'ip-row best';
+            card.innerHTML = `<span>${best.ip}</span><span class="ms">${best.ms} ms</span><span class="state">示例最佳 IP</span>`;
+            results.appendChild(card);
+          } else {
+            addLog('所有候选 IP 均不可用；真实程序不会写入 hosts。', 'warn');
+          }
+
+          button.disabled = false;
+          button.textContent = '再模拟一次';
+        }, 4200);
+      }
+
+      button.addEventListener('click', runDemo);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') runDemo(); });
+    })();
+
+    // ===== 卡片轻微倾斜 =====
+    if (!window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.feature, .step').forEach(card => {
+        card.addEventListener('pointermove', e => {
+          const r = card.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - .5;
+          const y = (e.clientY - r.top) / r.height - .5;
+          card.style.transform = `translateY(-6px) rotateX(${(-y * 4).toFixed(2)}deg) rotateY(${(x * 4).toFixed(2)}deg)`;
+        });
+        card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+      });
+    }
+  </script>
+</body>
+</html>
