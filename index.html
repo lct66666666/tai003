@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="任意网址加速器 v1.0.1：输入任意网址或域名，自动解析 DNS、测速优选 IP、写入 hosts 并支持一键还原。" />
-  <title>任意网址加速器 v1.0.1｜输入网址，自动优选更快 IP</title>
+  <meta name="description" content="任意网址加速器 v1.1.0：输入任意网址或域名，多 DNS 解析、HTTP/TLS 实测、智能评分优选 IP、写入 hosts 并支持一键还原。" />
+  <title>任意网址加速器 v1.1.0｜HTTP 实测，自动优选更快 IP</title>
   <style>
     :root {
       --bg: #050816;
@@ -730,7 +730,7 @@
           <div class="brand-mark">A</div>
           <div>
             AnyURL Accelerator
-            <small>任意网址加速器 · v1.0.1</small>
+            <small>任意网址加速器 · v1.1.0</small>
           </div>
         </div>
         <div class="nav-links">
@@ -751,7 +751,7 @@
           <h1>输入一个网址，<br /><span class="gradient-text">自动寻找更快的 IP。</span></h1>
           <p class="hero-desc">
             不再局限于 GitHub。把网站、接口、CDN 域名或多个网址粘贴进来，
-            工具会通过公共 DNS、DoH 与 TCP/TLS 握手测速，选出当前可连接的快速 IP，
+            工具会通过多源 DNS/DoH、TCP/TLS 与 HTTP 响应实测，按综合耗时选出快速 IP，
             备份后写入本机 hosts，并支持一键还原。
           </p>
           <div class="hero-actions">
@@ -759,9 +759,9 @@
             <a class="btn btn-ghost" href="#demo">先看交互演示</a>
           </div>
           <div class="hero-stats">
-            <div class="stat"><b data-count="4">0</b><span>公共 DNS 并发查询</span></div>
-            <div class="stat"><b data-count="2">0</b><span>DoH 加密 DNS 兜底</span></div>
-            <div class="stat"><b data-count="100">0</b><span>本机完成，不经过第三方代理</span></div>
+            <div class="stat"><b data-count="5">0</b><span>公共 DNS 并发查询</span></div>
+            <div class="stat"><b data-count="4">0</b><span>DoH 加密 DNS 源</span></div>
+            <div class="stat"><b data-count="3">0</b><span>TCP / TLS / HTTP 实测</span></div>
           </div>
         </div>
 
@@ -773,12 +773,12 @@
           <div class="console-body">
             <div class="console-title">
               <strong>优选结果</strong>
-              <span class="tag">TCP + TLS 实测</span>
+              <span class="tag">TCP + TLS + HTTP 实测</span>
             </div>
             <div class="speed-line">
               <div>
                 <div class="speed-number"><span id="heroMs">18</span><small>ms</small></div>
-                <div class="speed-label">当前最佳握手延迟 · 示例数据</div>
+                <div class="speed-label">当前最佳网页响应耗时 · 示例数据</div>
               </div>
               <svg class="gauge" viewBox="0 0 100 100" aria-hidden="true">
                 <defs>
@@ -793,10 +793,10 @@
               </svg>
             </div>
             <div class="ip-row best">
-              <span>203.0.113.10</span><span class="ms">18 ms</span><span class="state">最佳 · HTTPS</span>
+              <span>203.0.113.10</span><span class="ms">128 ms</span><span class="state">最佳 · HTTP 200</span>
             </div>
             <div class="ip-row">
-              <span>198.51.100.24</span><span class="ms">42 ms</span><span class="state">备用 · HTTPS</span>
+              <span>198.51.100.24</span><span class="ms">186 ms</span><span class="state">备用 · HTTP 206</span>
             </div>
             <div class="ip-row">
               <span>203.0.113.88</span><span class="ms">超时</span><span class="state">已淘汰</span>
@@ -807,12 +807,12 @@
 
       <div class="marquee" aria-hidden="true">
         <div class="marquee-track" id="marqueeTrack">
-          <span><i></i>任意域名</span><span><i></i>多网址批量</span><span><i></i>DNS / DoH</span>
-          <span><i></i>TCP 握手</span><span><i></i>TLS 测速</span><span><i></i>hosts 备份</span>
-          <span><i></i>一键还原</span><span><i></i>本地日志</span><span><i></i>单文件 EXE</span>
-          <span><i></i>任意域名</span><span><i></i>多网址批量</span><span><i></i>DNS / DoH</span>
-          <span><i></i>TCP 握手</span><span><i></i>TLS 测速</span><span><i></i>hosts 备份</span>
-          <span><i></i>一键还原</span><span><i></i>本地日志</span><span><i></i>单文件 EXE</span>
+          <span><i></i>任意域名</span><span><i></i>多网址批量</span><span><i></i>多源 DNS / DoH</span>
+          <span><i></i>TCP / TLS 测速</span><span><i></i>HTTP 响应实测</span><span><i></i>智能评分</span>
+          <span><i></i>hosts 备份</span><span><i></i>一键还原</span><span><i></i>单文件 EXE</span>
+          <span><i></i>任意域名</span><span><i></i>多网址批量</span><span><i></i>多源 DNS / DoH</span>
+          <span><i></i>TCP / TLS 测速</span><span><i></i>HTTP 响应实测</span><span><i></i>智能评分</span>
+          <span><i></i>hosts 备份</span><span><i></i>一键还原</span><span><i></i>单文件 EXE</span>
         </div>
       </div>
     </header>
@@ -841,15 +841,15 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
           </div>
           <h3>多 DNS 并发解析</h3>
-          <p>同时查询多个公共 DNS，并提供 DoH 加密 DNS 兜底；系统 DNS 也会作为最后备用来源。</p>
+          <p>同时查询 5 个公共 DNS 和 4 个 DoH 源，系统 DNS 再作为最后备用来源，减少单一 DNS 调度异常。</p>
         </article>
 
         <article class="feature reveal">
           <div class="icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m0 14h16"/><path d="M8 16l4-5 3 3 5-7"/></svg>
           </div>
-          <h3>真实连接测速</h3>
-          <p>不只看 DNS 返回值，还会对候选 IP 做 TCP 连接与 TLS 握手，超时、拒绝、证书异常的 IP 会被淘汰。</p>
+          <h3>HTTP 响应实测</h3>
+          <p>不只看 DNS 返回值：候选 IP 会依次测试 TCP、TLS 和真实 HTTP 小响应，结合耗时、状态码与证书状态综合排序。</p>
         </article>
 
         <article class="feature reveal">
@@ -865,7 +865,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h16"/><circle cx="18" cy="12" r="2"/></svg>
           </div>
           <h3>日志与结果表格</h3>
-          <p>每个域名的最佳 IP、备用 IP、延迟和失败原因都清晰列出，处理过程可追踪，方便排查。</p>
+          <p>每个域名的最佳 IP、备用 IP、HTTP/TLS 响应、综合耗时、状态码和失败原因都清晰列出。</p>
         </article>
 
         <article class="feature reveal">
@@ -892,12 +892,12 @@
           <p>粘贴一个或多个 URL / 域名，工具自动提取主机名，可选择加入 www 版本。</p>
         </div>
         <div class="step reveal">
-          <h3>解析候选 IP</h3>
-          <p>通过公共 DNS、DoH 和系统 DNS 收集 A 记录，形成候选 IP 池。</p>
+          <h3>多源解析候选 IP</h3>
+          <p>通过 5 个公共 DNS、4 个 DoH 源和系统 DNS 收集 A 记录，形成候选 IP 池。</p>
         </div>
         <div class="step reveal">
-          <h3>握手测速</h3>
-          <p>并发尝试连接 443 / 80 端口并完成 TLS 握手，按延迟和可用性排序。</p>
+          <h3>HTTP 实测评分</h3>
+          <p>并发测试 443 / 80 端口、TLS 握手和 HTTP 小响应，按耗时、状态码、证书状态排序。</p>
         </div>
         <div class="step reveal">
           <h3>写入并刷新</h3>
@@ -922,8 +922,8 @@
             <button id="demoRun" class="btn btn-primary" type="button">模拟测速</button>
           </div>
           <p class="demo-note">
-            提示：网页演示中的 IP、延迟和日志均为随机示例，仅用于展示交互流程；
-            实际使用时会查询真实 DNS 并进行网络握手。
+            提示：网页演示中的 IP、响应耗时、状态码和日志均为随机示例，仅用于展示交互流程；
+            实际使用时会查询真实 DNS，并进行 TCP、TLS 和 HTTP 响应实测。
           </p>
           <div class="demo-results" id="demoResults"></div>
         </div>
@@ -972,6 +972,10 @@
           <p>不是。它不会转发你的全部网络流量，也不会隐藏 IP。它主要通过 DNS 解析、IP 测速和 hosts 固定，让系统优先连接当前实测可用的地址。</p>
         </details>
         <details class="reveal">
+          <summary>v1.1.0 的 HTTP 实测和以前有什么区别？</summary>
+          <p>以前主要看 TCP 连接和 TLS 握手耗时；v1.1.0 还会向候选 IP 发送很小的 HTTP 请求，读取状态码和少量响应内容。这样能识别“能连上但网页响应慢”“返回 5xx”“证书异常”等情况，再结合综合耗时排序。</p>
+        </details>
+        <details class="reveal">
           <summary>为什么输入网址后，网页还是慢？</summary>
           <p>一个网页通常由主文档、图片、脚本、字体、接口和 CDN 等多个域名组成。只加速主域名时，其他资源仍可能慢。可以把相关域名一起粘贴，或勾选“抓取网页并补充引用域名”。</p>
         </details>
@@ -1000,15 +1004,15 @@
 
       <div class="download-shell reveal">
         <div class="download-main">
-          <div class="badge"><span class="dot-live"></span> 最新版本 v1.0.1 · 修复启动报错</div>
+          <div class="badge"><span class="dot-live"></span> 最新版本 v1.1.0 · HTTP 实测评分</div>
           <h2>任意网址加速器<br />Windows 单文件版</h2>
           <p>
-            支持任意网址 / 域名批量解析、公共 DNS 与 DoH、TCP/TLS 握手测速、
-            hosts 自动备份、一键删除条目和恢复备份。
+            支持任意网址 / 域名批量解析、5 个公共 DNS 与 4 个 DoH 源、
+            TCP/TLS/HTTP 响应实测、智能评分、hosts 自动备份和一键恢复。
           </p>
 
           <div class="file-meta">
-            <span class="meta-chip">版本 <b>v1.0.1</b></span>
+            <span class="meta-chip">版本 <b>v1.1.0</b></span>
             <span class="meta-chip">平台 <b>Windows 10 / 11</b></span>
             <span class="meta-chip">大小 <b>约 12 MB</b></span>
             <span class="meta-chip">类型 <b>单文件 EXE</b></span>
@@ -1080,7 +1084,7 @@
 
     <footer>
       <div class="wrap">
-        任意网址加速器 v1.0.1 · 本机 DNS / hosts 优选工具<br />
+        任意网址加速器 v1.1.0 · 本机 DNS / hosts 优选工具<br />
         本页面为产品介绍与交互演示，不代表所有网站均可加速。
       </div>
     </footer>
@@ -1281,22 +1285,23 @@
         const ips = [fakeIp(), fakeIp(), fakeIp(), fakeIp()];
         const rows = ips.map((ip, index) => ({
           ip,
-          ms: index === 0 ? 12 + Math.floor(Math.random() * 22) : 35 + Math.floor(Math.random() * 120),
+          ms: index === 0 ? 128 + Math.floor(Math.random() * 45) : 180 + Math.floor(Math.random() * 220),
           ok: index !== 3 || Math.random() > .35,
+          code: index === 3 ? 502 : (index % 2 ? 206 : 200),
           scheme: index % 2 ? 'HTTPS' : 'HTTP'
         })).sort((a, b) => a.ms - b.ms);
 
         addLog(`开始处理：${host}`, 'info');
-        later(() => addLog('查询公共 DNS 与 DoH…', 'info'), 450);
+        later(() => addLog('查询 5 个公共 DNS 与 4 个 DoH 源…', 'info'), 450);
         later(() => addLog(`解析到 ${ips.length} 个候选 IPv4 地址`, 'ok'), 1050);
-        later(() => addLog('并发进行 TCP 连接与 TLS 握手…'), 1650);
+        later(() => addLog('并发进行 TCP、TLS 与 HTTP 小响应实测…'), 1650);
 
         rows.forEach((row, index) => {
           later(() => {
             if (row.ok) {
-              addLog(`${row.ip} 握手成功，${row.ms} ms`, index === 0 ? 'ok' : '');
+              addLog(`${row.ip} HTTP ${row.code}，响应 ${row.ms} ms`, index === 0 ? 'ok' : '');
             } else {
-              addLog(`${row.ip} 连接超时，已淘汰`, 'warn');
+              addLog(`${row.ip} HTTP 502 / 连接超时，已淘汰`, 'warn');
             }
           }, 2200 + index * 430);
         });
@@ -1304,13 +1309,13 @@
         later(() => {
           const best = rows.find(r => r.ok);
           if (best) {
-            addLog(`选择最佳 IP：${best.ip}（${best.ms} ms）`, 'ok');
+            addLog(`选择最佳 IP：${best.ip}（HTTP ${best.code}，${best.ms} ms）`, 'ok');
             addLog('备份 hosts → 写入标记块 → 刷新 DNS 缓存', 'info');
             addLog('演示完成：真实程序还会执行写入后实测。', 'ok');
 
             const card = document.createElement('div');
             card.className = 'ip-row best';
-            card.innerHTML = `<span>${best.ip}</span><span class="ms">${best.ms} ms</span><span class="state">示例最佳 IP</span>`;
+            card.innerHTML = `<span>${best.ip}</span><span class="ms">${best.ms} ms</span><span class="state">HTTP ${best.code} · 示例最佳</span>`;
             results.appendChild(card);
           } else {
             addLog('所有候选 IP 均不可用；真实程序不会写入 hosts。', 'warn');
